@@ -8,6 +8,13 @@ venv/
 # Local configuration and secrets
 .env
 
+# Local SQLite database and journal files
+food_delivery.db
+food_delivery.db-shm
+food_delivery.db-wal
+*.sqlite
+*.sqlite3
+
 # Streamlit local settings
 .streamlit/secrets.toml
 

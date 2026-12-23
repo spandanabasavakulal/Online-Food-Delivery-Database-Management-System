@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
-from sqlalchemy import Engine, URL, create_engine
+from sqlalchemy import Engine, URL, create_engine, event
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +20,31 @@ class DatabaseConfigurationError(RuntimeError):
 
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
-    """Build a reusable SQLAlchemy engine from environment variables."""
+    """Build a reusable SQLite (default) or MySQL engine from environment variables."""
+    backend = os.getenv("DB_BACKEND", "sqlite").strip().lower()
+    if backend == "sqlite":
+        database_path = Path(os.getenv("SQLITE_DB_PATH", "food_delivery.db"))
+        if not database_path.is_absolute() and str(database_path) != ":memory:":
+            database_path = PROJECT_ROOT / database_path
+        if str(database_path) != ":memory:":
+            database_path.parent.mkdir(parents=True, exist_ok=True)
+        engine = create_engine(
+            f"sqlite:///{database_path.as_posix()}" if str(database_path) != ":memory:" else "sqlite://",
+            connect_args={"check_same_thread": False},
+            pool_pre_ping=True,
+        )
+
+        @event.listens_for(engine, "connect")
+        def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys = ON")
+            cursor.close()
+
+        return engine
+
+    if backend != "mysql":
+        raise DatabaseConfigurationError("DB_BACKEND must be either 'sqlite' or 'mysql'.")
+
     required = ("DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD")
     missing = [key for key in required if not os.getenv(key)]
     if missing:

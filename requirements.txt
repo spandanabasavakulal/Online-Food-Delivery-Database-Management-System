@@ -1,5 +1,7 @@
+# SQLite support is provided by Python and SQLAlchemy; no SQLite package is needed.
 streamlit>=1.38,<2.0
 SQLAlchemy>=2.0,<3.0
+# Optional Python driver for the retained MySQL backend; no MySQL server is needed locally.
 PyMySQL>=1.1,<2.0
 python-dotenv>=1.0,<2.0
 plotly>=5.24,<7.0

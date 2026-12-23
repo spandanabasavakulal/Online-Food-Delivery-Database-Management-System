@@ -28,11 +28,12 @@ def dashboard_metrics(engine: Engine) -> dict[str, Any]:
 
 
 def dashboard_daily_orders(engine: Engine) -> list[dict[str, Any]]:
+    date_cutoff = "date('now', '-13 days')" if engine.dialect.name == "sqlite" else "CURRENT_DATE - INTERVAL 13 DAY"
     return _rows(engine, """
         SELECT DATE(placed_at) AS order_date, COUNT(*) AS order_count,
                COALESCE(SUM(CASE WHEN status = 'completed' AND currency_code = 'INR' THEN total_amount ELSE 0 END), 0) AS revenue
         FROM orders
-        WHERE placed_at >= CURRENT_DATE - INTERVAL 13 DAY
+        WHERE placed_at >= """ + date_cutoff + """
         GROUP BY DATE(placed_at)
         ORDER BY order_date
     """)
@@ -135,13 +136,18 @@ def restaurant_analytics(engine: Engine) -> list[dict[str, Any]]:
 
 
 def delivery_analytics(engine: Engine) -> list[dict[str, Any]]:
+    duration_minutes = (
+        "(julianday(d.delivered_at) - julianday(d.picked_up_at)) * 1440"
+        if engine.dialect.name == "sqlite"
+        else "TIMESTAMPDIFF(SECOND, d.picked_up_at, d.delivered_at) / 60"
+    )
     return _rows(engine, """
         SELECT dp.delivery_partner_id, dp.full_name, dp.phone, dp.vehicle_type, dp.status AS partner_status,
                COUNT(d.delivery_id) AS assigned_deliveries,
                SUM(CASE WHEN d.status = 'delivered' THEN 1 ELSE 0 END) AS delivered_count,
                SUM(CASE WHEN d.status = 'failed' THEN 1 ELSE 0 END) AS failed_count,
                ROUND(AVG(CASE WHEN d.status = 'delivered' AND d.picked_up_at IS NOT NULL AND d.delivered_at IS NOT NULL
-                              THEN TIMESTAMPDIFF(SECOND, d.picked_up_at, d.delivered_at) / 60 END), 2) AS avg_delivery_minutes
+                              THEN """ + duration_minutes + """ END), 2) AS avg_delivery_minutes
         FROM delivery_partner AS dp
         LEFT JOIN delivery AS d ON d.delivery_partner_id = dp.delivery_partner_id
         GROUP BY dp.delivery_partner_id, dp.full_name, dp.phone, dp.vehicle_type, dp.status
@@ -255,8 +261,8 @@ def create_order(
             "line1": address["line1"], "line2": address["line2"],
             "city": address["city"], "region": address["region"],
             "postal_code": address["postal_code"], "country_code": address["country_code"],
-            "subtotal": subtotal, "delivery_fee": fee, "tax_amount": tax,
-            "total_amount": total, "currency_code": currency_code,
+            "subtotal": str(subtotal), "delivery_fee": str(fee), "tax_amount": str(tax),
+            "total_amount": str(total), "currency_code": currency_code,
         })
         order_id = int(order_result.lastrowid)
 
@@ -275,9 +281,9 @@ def create_order(
                 "order_id": order_id,
                 "menu_item_id": item_id,
                 "item_name": item["name"],
-                "unit_price": unit_price,
+                "unit_price": str(unit_price),
                 "quantity": quantity,
-                "line_total": unit_price * quantity,
+                "line_total": str(unit_price * quantity),
             })
 
         connection.execute(text("""

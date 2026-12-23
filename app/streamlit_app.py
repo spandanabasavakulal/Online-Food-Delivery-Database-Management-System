@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import os
 from pathlib import Path
 import sys
 
@@ -271,10 +272,15 @@ def main() -> None:
             connection.execute(text("SELECT 1"))
     except (DatabaseConfigurationError, SQLAlchemyError) as exc:
         st.title("Food Delivery Tracker")
-        st.error("Could not connect to the configured MySQL database.")
+        backend = os.getenv("DB_BACKEND", "sqlite").strip().lower()
+        st.error(f"Could not connect to the configured {backend} database.")
         st.write(str(exc))
-        st.markdown("Check that MySQL is running, `.env` contains valid credentials, and the approved schema and seed scripts have been run.")
-        st.code("mysql -u your_mysql_user -p < database/schema/schema.sql\nmysql -u your_mysql_user -p < database/seeds/seed_data.sql")
+        if backend == "sqlite":
+            st.markdown("Check that the SQLite file path is writable and initialize the local schema and sample data.")
+            st.code("python database/init_db.py")
+        else:
+            st.markdown("Check that MySQL is running, `.env` contains valid credentials, and the schema has been installed.")
+            st.code("mysql -u your_mysql_user -p < database/schema/schema.sql\nmysql -u your_mysql_user -p < database/seeds/seed_data.sql")
         st.stop()
 
     pages = {
