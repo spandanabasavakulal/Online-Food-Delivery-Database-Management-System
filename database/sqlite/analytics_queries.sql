@@ -139,3 +139,10 @@ FROM item_volume ORDER BY popularity_rank, item_name_snapshot;
 SELECT order_id, customer_id, total_amount,
        ROUND(AVG(total_amount) OVER (PARTITION BY customer_id), 2) AS customer_average_order_total
 FROM orders ORDER BY customer_id, placed_at;
+
+-- 26. Top five restaurants by completed-order revenue in INR.
+SELECT r.restaurant_id, r.name, COALESCE(SUM(o.total_amount), 0) AS completed_order_revenue
+FROM restaurant r LEFT JOIN orders o
+  ON o.restaurant_id = r.restaurant_id AND o.status = 'completed' AND o.currency_code = 'INR'
+GROUP BY r.restaurant_id, r.name
+ORDER BY completed_order_revenue DESC, r.restaurant_id LIMIT 5;

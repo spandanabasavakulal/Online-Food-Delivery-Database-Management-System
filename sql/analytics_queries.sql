@@ -278,3 +278,17 @@ SELECT order_id, customer_id, placed_at, total_amount,
 FROM orders
 ORDER BY customer_id, placed_at;
 
+-- 27. BUSINESS ANALYTICS: Top five restaurants by completed-order revenue.
+-- Purpose: Compare restaurant sales using completed orders in INR.
+-- Expected result: Up to five restaurants, including zero-revenue restaurants if fewer than five have sales.
+SELECT r.restaurant_id, r.name,
+       COALESCE(SUM(o.total_amount), 0.00) AS completed_order_revenue
+FROM restaurant AS r
+LEFT JOIN orders AS o
+  ON o.restaurant_id = r.restaurant_id
+ AND o.status = 'completed'
+ AND o.currency_code = 'INR'
+GROUP BY r.restaurant_id, r.name
+ORDER BY completed_order_revenue DESC, r.restaurant_id
+LIMIT 5;
+

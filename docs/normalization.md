@@ -1,6 +1,6 @@
 # Database normalization
 
-This document normalizes the food delivery data from a single order-entry structure to a 3NF relational design. The final structure is a logical design; SQL data types, indexes, constraints, and scripts will be handled in a later implementation phase.
+This document normalizes the food delivery data from a single order-entry structure to a 3NF relational design. The approved logical structure is implemented with backend-specific SQLite and MySQL types, indexes, constraints, and scripts.
 
 ## 1. Initial unnormalized structure (UNF)
 

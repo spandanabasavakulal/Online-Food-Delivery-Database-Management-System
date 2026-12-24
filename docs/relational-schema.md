@@ -1,6 +1,6 @@
 # Proposed relational schemas
 
-Types below are logical MySQL-friendly types; exact lengths, indexes, defaults, and check constraints will be finalized during implementation.
+Types below describe the logical relational schema. Backend-specific types, defaults, indexes, and check constraints are implemented in `database/schema/schema.sql` (MySQL) and `database/sqlite/schema.sql` (SQLite).
 
 ```text
 CUSTOMER(
