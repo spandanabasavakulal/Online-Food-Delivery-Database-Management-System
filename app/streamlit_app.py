@@ -52,13 +52,16 @@ def render_dashboard(engine) -> None:
     col_customers.metric("Active customers", f"{int(metrics['active_customers']):,}")
 
     rows = repository.dashboard_daily_orders(engine)
-    if rows:
+    total_orders = int(metrics["total_orders"])
+    if total_orders == 0:
+        st.info("There are no orders in the database yet. Place an order or load the seed data to see activity.")
+    elif rows:
         frame = pd.DataFrame(rows)
         chart = px.bar(frame, x="order_date", y="order_count", title="Orders per day · last 14 days",
                        labels={"order_date": "Order date", "order_count": "Orders"})
         st.plotly_chart(chart, use_container_width=True)
     else:
-        st.info("There are no orders in the database yet. Place an order or load the seed data to see activity.")
+        st.info("No orders were placed in the last 14 days. Earlier orders are still included in the total above.")
 
 
 def render_customers(engine) -> None:
